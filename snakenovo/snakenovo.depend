@@ -1,0 +1,19 @@
+# depslib dependency file v1.0
+1796088169 source:c:\users\dell\desktop\faculdade\algorit\projetofinal-alg2\snakenovo\main.c
+	<stdio.h>
+	<stdlib.h>
+	<string.h>
+	<time.h>
+	"jogo.h"
+	"ranking.h"
+
+1796088467 c:\users\dell\desktop\faculdade\algorit\projetofinal-alg2\snakenovo\jogo.h
+	"tabuleiro.h"
+	"cobra.h"
+
+1796088467 c:\users\dell\desktop\faculdade\algorit\projetofinal-alg2\snakenovo\tabuleiro.h
+
+1796088467 c:\users\dell\desktop\faculdade\algorit\projetofinal-alg2\snakenovo\cobra.h
+
+1796088169 c:\users\dell\desktop\faculdade\algorit\projetofinal-alg2\snakenovo\ranking.h
+

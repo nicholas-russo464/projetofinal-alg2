@@ -1,0 +1,5 @@
+ranking.dat
+*.o
+*.exe
+snake
+.vscode/
