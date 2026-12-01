@@ -13,7 +13,7 @@
 
 1796088467 c:\users\dell\desktop\faculdade\algorit\projetofinal-alg2\snakenovo\tabuleiro.h
 
-1796088467 c:\users\dell\desktop\faculdade\algorit\projetofinal-alg2\snakenovo\cobra.h
+1796092194 c:\users\dell\desktop\faculdade\algorit\projetofinal-alg2\snakenovo\cobra.h
 
 1796088169 c:\users\dell\desktop\faculdade\algorit\projetofinal-alg2\snakenovo\ranking.h
 
@@ -38,4 +38,9 @@
 	<termios.h>
 
 1796088467 c:\users\dell\desktop\faculdade\algorit\projetofinal-alg2\snakenovo\terminal.h
+
+1796092194 source:c:\users\dell\desktop\faculdade\algorit\projetofinal-alg2\snakenovo\cobra.c
+	<stdio.h>
+	<stdlib.h>
+	"cobra.h"
 

@@ -4,6 +4,7 @@
 #include <time.h>
 #include "jogo.h"
 #include "ranking.h"
+#include "partida.h"
 
 #define LINHAS 15
 #define COLUNAS 30
@@ -46,6 +47,30 @@ static void registrar_pontuacao(Jogador **ranking, int *qtd, int pontos) {
     salvar_ranking(ARQUIVO_RANKING, *ranking, *qtd);
 }
 
+static void novo_jogo(Jogador **ranking, int *qtd) {
+    Jogo jogo;
+    if (!iniciar_jogo(&jogo, LINHAS, COLUNAS, escolher_intervalo())) return;
+
+    if (executar_partida(&jogo) && jogo.pontos > 0)
+        registrar_pontuacao(ranking, qtd, jogo.pontos);
+    liberar_jogo(&jogo);
+}
+
+static void continuar_jogo(Jogador **ranking, int *qtd) {
+    Jogo jogo;
+    if (!carregar_partida(ARQUIVO_PARTIDA, &jogo)) return;
+
+    printf("Partida carregada (pontos: %d, nivel %d). Pressione Enter para continuar...",
+           jogo.pontos, jogo.nivel);
+    ler_opcao();
+
+    if (executar_partida(&jogo)) {          /* terminou: o salvamento deixa de valer */
+        remove(ARQUIVO_PARTIDA);
+        if (jogo.pontos > 0) registrar_pontuacao(ranking, qtd, jogo.pontos);
+    }
+    liberar_jogo(&jogo);
+}
+
 int main(void) {
     int opcao;
     int qtd = 0;
@@ -54,20 +79,13 @@ int main(void) {
     srand((unsigned)time(NULL));
 
     do {
-        printf("\n=== SNAKE ===\n1 - Jogar\n2 - Ranking\n0 - Sair\nEscolha: ");
+        printf("\n=== SNAKE ===\n1 - Novo jogo\n2 - Continuar jogo\n3 - Ranking\n0 - Sair\nEscolha: ");
         opcao = ler_opcao();
 
         switch (opcao) {
-            case 1: {
-                Jogo jogo;
-                if (iniciar_jogo(&jogo, LINHAS, COLUNAS, escolher_intervalo())) {
-                    executar_partida(&jogo);
-                    if (jogo.pontos > 0) registrar_pontuacao(&ranking, &qtd, jogo.pontos);
-                    liberar_jogo(&jogo);
-                }
-                break;
-            }
-            case 2: exibir_ranking(ranking, qtd); break;
+            case 1: novo_jogo(&ranking, &qtd); break;
+            case 2: continuar_jogo(&ranking, &qtd); break;
+            case 3: exibir_ranking(ranking, qtd); break;
             case 0: printf("Ate mais!\n"); break;
             default: printf("Opcao invalida.\n");
         }

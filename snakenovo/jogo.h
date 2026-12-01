@@ -32,6 +32,6 @@ void gerar_especial(Jogo *j);
 void atualizar_nivel(Jogo *j);
 void renderizar_jogo(Jogo *j);
 void atualizar_jogo(Jogo *j, char tecla);   /* um passo do jogo */
-void executar_partida(Jogo *j);             /* laco principal   */
+int  executar_partida(Jogo *j);   /* laco principal: 1 = partida terminou, 0 = foi salva */
 
 #endif

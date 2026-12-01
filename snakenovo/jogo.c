@@ -3,6 +3,7 @@
 #include <ctype.h>
 #include "jogo.h"
 #include "terminal.h"
+#include "partida.h"
 
 #define PONTOS_NORMAL        10
 #define PONTOS_BONUS         30
@@ -100,7 +101,7 @@ void renderizar_jogo(Jogo *j) {
     }
 
     terminal_limpar();
-    printf("Pontos: %-5d Nivel: %-2d  (W A S D mover, Q sair)      \n", j->pontos, j->nivel);
+    printf("Pontos: %-5d Nivel: %-2d  (W A S D mover, P salvar, Q sair)      \n", j->pontos, j->nivel);
     printf("*: +%d   $: +%d   %%: veneno (-%d pts, encurta)      \n",
            PONTOS_NORMAL, PONTOS_BONUS, PENALIDADE_VENENO);
     desenhar_tabuleiro(&j->tabuleiro);
@@ -162,16 +163,28 @@ void atualizar_jogo(Jogo *j, char tecla) {
     atualizar_nivel(j);
 }
 
-void executar_partida(Jogo *j) {
+int executar_partida(Jogo *j) {
+    int salvou = 0;
+
     terminal_iniciar();
     while (j->ativo) {
         char tecla = 0, lida;
         while ((lida = terminal_ler_tecla()) != 0) tecla = lida;  /* ultima tecla */
+
+        if (tolower((unsigned char)tecla) == 'p' && salvar_partida(ARQUIVO_PARTIDA, j)) {
+            salvou = 1;
+            break;
+        }
 
         atualizar_jogo(j, tecla);
         if (j->ativo) renderizar_jogo(j);
         terminal_esperar(j->intervalo_ms);
     }
     terminal_restaurar();
-    printf("\n\nFim de jogo! Pontuacao final: %d (nivel %d)\n", j->pontos, j->nivel);
+
+    if (salvou)
+        printf("\n\nPartida salva! Escolha 'Continuar jogo' no menu para retomar.\n");
+    else
+        printf("\n\nFim de jogo! Pontuacao final: %d (nivel %d)\n", j->pontos, j->nivel);
+    return !salvou;
 }
