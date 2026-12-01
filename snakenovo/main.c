@@ -8,6 +8,11 @@
 #define LINHAS 15
 #define COLUNAS 30
 
+/* Intervalo entre passos (ms): menor = mais rapido */
+#define INTERVALO_FACIL   200
+#define INTERVALO_MEDIO   150
+#define INTERVALO_DIFICIL 100
+
 /* Le uma linha e converte para inteiro: -1 se invalida, 0 se acabou a entrada. */
 static int ler_opcao(void) {
     char linha[16];
@@ -15,6 +20,15 @@ static int ler_opcao(void) {
     if (fgets(linha, sizeof(linha), stdin) == NULL) return 0;
     if (sscanf(linha, "%d", &valor) != 1) return -1;
     return valor;
+}
+
+static int escolher_intervalo(void) {
+    printf("\nDificuldade:\n1 - Facil\n2 - Medio\n3 - Dificil\nEscolha: ");
+    switch (ler_opcao()) {
+        case 1:  return INTERVALO_FACIL;
+        case 3:  return INTERVALO_DIFICIL;
+        default: return INTERVALO_MEDIO;   /* 2 ou entrada invalida */
+    }
 }
 
 static void ler_nome(char *destino, int tamanho) {
@@ -46,7 +60,7 @@ int main(void) {
         switch (opcao) {
             case 1: {
                 Jogo jogo;
-                if (iniciar_jogo(&jogo, LINHAS, COLUNAS)) {
+                if (iniciar_jogo(&jogo, LINHAS, COLUNAS, escolher_intervalo())) {
                     executar_partida(&jogo);
                     if (jogo.pontos > 0) registrar_pontuacao(&ranking, &qtd, jogo.pontos);
                     liberar_jogo(&jogo);

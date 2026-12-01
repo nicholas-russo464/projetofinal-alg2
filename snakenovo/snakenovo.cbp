@@ -31,9 +31,30 @@
 		<Compiler>
 			<Add option="-Wall" />
 		</Compiler>
+		<Unit filename=".gitignore" />
+		<Unit filename="cobra.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="cobra.h" />
+		<Unit filename="jogo.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="jogo.h" />
 		<Unit filename="main.c">
 			<Option compilerVar="CC" />
 		</Unit>
+		<Unit filename="ranking.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="ranking.h" />
+		<Unit filename="tabuleiro.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="tabuleiro.h" />
+		<Unit filename="terminal.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="terminal.h" />
 		<Extensions />
 	</Project>
 </CodeBlocks_project_file>

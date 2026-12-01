@@ -17,3 +17,25 @@
 
 1796088169 c:\users\dell\desktop\faculdade\algorit\projetofinal-alg2\snakenovo\ranking.h
 
+1796088169 source:c:\users\dell\desktop\faculdade\algorit\projetofinal-alg2\snakenovo\ranking.c
+	<stdio.h>
+	<stdlib.h>
+	"ranking.h"
+
+1796088467 source:c:\users\dell\desktop\faculdade\algorit\projetofinal-alg2\snakenovo\tabuleiro.c
+	<stdio.h>
+	<stdlib.h>
+	"tabuleiro.h"
+
+1796088169 source:c:\users\dell\desktop\faculdade\algorit\projetofinal-alg2\snakenovo\terminal.c
+	<stdio.h>
+	<stdlib.h>
+	"terminal.h"
+	<conio.h>
+	<windows.h>
+	<time.h>
+	<unistd.h>
+	<termios.h>
+
+1796088467 c:\users\dell\desktop\faculdade\algorit\projetofinal-alg2\snakenovo\terminal.h
+

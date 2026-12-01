@@ -21,5 +21,6 @@ void    liberar_cobra(Cobra *c);
 Posicao proxima_cabeca(const Cobra *c);
 int     mover_cobra(Cobra *c, int crescer);   /* 1 ok, 0 falha de memoria */
 int     cobra_ocupa(const Cobra *c, Posicao p);
+void    encurtar_cobra(Cobra *c, int quantidade);   /* nunca fica com menos de 1 */
 
 #endif

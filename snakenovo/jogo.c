@@ -4,10 +4,38 @@
 #include "jogo.h"
 #include "terminal.h"
 
-#define PONTOS_POR_COMIDA 10
-#define INTERVALO_MS 150
+#define PONTOS_NORMAL        10
+#define PONTOS_BONUS         30
+#define PENALIDADE_VENENO    10
+#define ENCURTAR_VENENO      2
+#define DURACAO_ESPECIAL     40   /* passos que a comida especial fica no mapa */
+#define CHANCE_ESPECIAL      30   /* % de aparecer ao comer a comida normal    */
+#define PONTOS_POR_NIVEL     50
+#define REDUCAO_POR_NIVEL_MS 10
+#define INTERVALO_MINIMO_MS  50
 
-int iniciar_jogo(Jogo *j, int linhas, int colunas) {
+static int mesma_posicao(Posicao a, Posicao b) {
+    return a.x == b.x && a.y == b.y;
+}
+
+/* Quantas celulas internas do tabuleiro nao estao ocupadas pela cobra. */
+static int celulas_livres(const Jogo *j) {
+    return (j->tabuleiro.linhas - 2) * (j->tabuleiro.colunas - 2) - j->cobra.tamanho;
+}
+
+/* Sorteia uma celula interna que nao tenha cobra nem outra comida. */
+static Posicao sortear_posicao_livre(const Jogo *j) {
+    Posicao p;
+    do {
+        p.x = 1 + rand() % (j->tabuleiro.colunas - 2);
+        p.y = 1 + rand() % (j->tabuleiro.linhas - 2);
+    } while (cobra_ocupa(&j->cobra, p) ||
+             mesma_posicao(p, j->comida.pos) ||
+             (j->tempo_especial > 0 && mesma_posicao(p, j->especial.pos)));
+    return p;
+}
+
+int iniciar_jogo(Jogo *j, int linhas, int colunas, int intervalo_base) {
     if (!criar_tabuleiro(&j->tabuleiro, linhas, colunas)) return 0;
 
     Posicao centro = { colunas / 2, linhas / 2 };
@@ -17,6 +45,14 @@ int iniciar_jogo(Jogo *j, int linhas, int colunas) {
     }
     j->pontos = 0;
     j->ativo = 1;
+    j->nivel = 1;
+    j->intervalo_base = intervalo_base;
+    j->intervalo_ms = intervalo_base;
+    j->tempo_especial = 0;
+    j->especial.pos.x = j->especial.pos.y = 0;
+    j->especial.tipo = COMIDA_BONUS;
+    j->comida.pos.x = j->comida.pos.y = 0;   /* borda: nunca e sorteada */
+    j->comida.tipo = COMIDA_NORMAL;
     gerar_comida(j);
     return 1;
 }
@@ -27,17 +63,28 @@ void liberar_jogo(Jogo *j) {
 }
 
 void gerar_comida(Jogo *j) {
-    int livres = (j->tabuleiro.linhas - 2) * (j->tabuleiro.colunas - 2);
-    if (j->cobra.tamanho >= livres) {      /* tabuleiro cheio: jogador venceu */
+    int livres = celulas_livres(j);
+    if (livres < 1) {                 /* tabuleiro cheio: jogador venceu */
         j->ativo = 0;
         return;
     }
-    Posicao p;
-    do {
-        p.x = 1 + rand() % (j->tabuleiro.colunas - 2);
-        p.y = 1 + rand() % (j->tabuleiro.linhas - 2);
-    } while (cobra_ocupa(&j->cobra, p));
-    j->comida = p;
+    if (livres < 2) j->tempo_especial = 0;   /* sem espaco para as duas comidas */
+    j->comida.pos = sortear_posicao_livre(j);
+    j->comida.tipo = COMIDA_NORMAL;
+}
+
+void gerar_especial(Jogo *j) {
+    if (j->tempo_especial > 0 || celulas_livres(j) < 2) return;
+    j->especial.pos = sortear_posicao_livre(j);
+    j->especial.tipo = (rand() % 2) ? COMIDA_BONUS : COMIDA_VENENO;
+    j->tempo_especial = DURACAO_ESPECIAL;
+}
+
+/* A cada PONTOS_POR_NIVEL pontos sobe um nivel e o jogo fica mais rapido. */
+void atualizar_nivel(Jogo *j) {
+    j->nivel = 1 + j->pontos / PONTOS_POR_NIVEL;
+    int ms = j->intervalo_base - (j->nivel - 1) * REDUCAO_POR_NIVEL_MS;
+    j->intervalo_ms = (ms < INTERVALO_MINIMO_MS) ? INTERVALO_MINIMO_MS : ms;
 }
 
 void renderizar_jogo(Jogo *j) {
@@ -46,10 +93,16 @@ void renderizar_jogo(Jogo *j) {
         Posicao p = j->cobra.corpo[i];
         j->tabuleiro.celulas[p.y][p.x] = (i == 0) ? 'O' : 'o';
     }
-    j->tabuleiro.celulas[j->comida.y][j->comida.x] = '*';
+    j->tabuleiro.celulas[j->comida.pos.y][j->comida.pos.x] = '*';
+    if (j->tempo_especial > 0) {
+        char simbolo = (j->especial.tipo == COMIDA_BONUS) ? '$' : '%';
+        j->tabuleiro.celulas[j->especial.pos.y][j->especial.pos.x] = simbolo;
+    }
 
     terminal_limpar();
-    printf("Pontos: %-6d  (W A S D para mover, Q para sair)\n", j->pontos);
+    printf("Pontos: %-5d Nivel: %-2d  (W A S D mover, Q sair)      \n", j->pontos, j->nivel);
+    printf("*: +%d   $: +%d   %%: veneno (-%d pts, encurta)      \n",
+           PONTOS_NORMAL, PONTOS_BONUS, PENALIDADE_VENENO);
     desenhar_tabuleiro(&j->tabuleiro);
 }
 
@@ -79,15 +132,34 @@ void atualizar_jogo(Jogo *j, char tecla) {
         return;
     }
 
-    int comeu = (prox.x == j->comida.x && prox.y == j->comida.y);
-    if (!mover_cobra(&j->cobra, comeu)) {   /* falha de memoria */
+    int comeu_normal = mesma_posicao(prox, j->comida.pos);
+    int comeu_especial = j->tempo_especial > 0 && mesma_posicao(prox, j->especial.pos);
+    int bonus = comeu_especial && j->especial.tipo == COMIDA_BONUS;
+    int veneno = comeu_especial && j->especial.tipo == COMIDA_VENENO;
+
+    if (veneno) encurtar_cobra(&j->cobra, ENCURTAR_VENENO);
+
+    if (!mover_cobra(&j->cobra, comeu_normal || bonus)) {   /* falha de memoria */
         j->ativo = 0;
         return;
     }
-    if (comeu) {
-        j->pontos += PONTOS_POR_COMIDA;
-        gerar_comida(j);
+
+    if (comeu_normal) j->pontos += PONTOS_NORMAL;
+    if (bonus)        j->pontos += PONTOS_BONUS;
+    if (veneno) {
+        j->pontos -= PENALIDADE_VENENO;
+        if (j->pontos < 0) j->pontos = 0;
     }
+
+    /* a comida especial some ao ser comida ou quando o tempo acaba */
+    if (comeu_especial) j->tempo_especial = 0;
+    else if (j->tempo_especial > 0) j->tempo_especial--;
+
+    if (comeu_normal) {
+        gerar_comida(j);
+        if (j->ativo && (rand() % 100) < CHANCE_ESPECIAL) gerar_especial(j);
+    }
+    atualizar_nivel(j);
 }
 
 void executar_partida(Jogo *j) {
@@ -98,8 +170,8 @@ void executar_partida(Jogo *j) {
 
         atualizar_jogo(j, tecla);
         if (j->ativo) renderizar_jogo(j);
-        terminal_esperar(INTERVALO_MS);
+        terminal_esperar(j->intervalo_ms);
     }
     terminal_restaurar();
-    printf("\n\nFim de jogo! Pontuacao final: %d\n", j->pontos);
+    printf("\n\nFim de jogo! Pontuacao final: %d (nivel %d)\n", j->pontos, j->nivel);
 }

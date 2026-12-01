@@ -59,3 +59,8 @@ int cobra_ocupa(const Cobra *c, Posicao p) {
         if (c->corpo[i].x == p.x && c->corpo[i].y == p.y) return 1;
     return 0;
 }
+
+void encurtar_cobra(Cobra *c, int quantidade) {
+    if (c->tamanho - quantidade < 1) c->tamanho = 1;
+    else c->tamanho -= quantidade;
+}
